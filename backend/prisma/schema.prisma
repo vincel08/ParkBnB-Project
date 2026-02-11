@@ -4,11 +4,71 @@
 // Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
-generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
-}
-
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  parkings     Parking[]
+  bookings     Booking[]
+}
+
+model Parking {
+  id           Int      @id @default(autoincrement())
+  ownerId      Int
+  owner        User     @relation(fields: [ownerId], references: [id])
+
+  title        String
+  description  String
+  address      String
+  lat          Float
+  lng          Float
+
+  pricePerHour Float
+  pricePerDay  Float
+
+  imageUrls    String[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bookings     Booking[]
+}
+
+model Booking {
+  id         Int      @id @default(autoincrement())
+
+  parkingId  Int
+  userId     Int
+
+  startAt    DateTime
+  endAt      DateTime
+
+  totalPrice Float
+  status     BookingStatus @default(PENDING)
+
+  createdAt  DateTime @default(now())
+
+  parking    Parking @relation(fields: [parkingId], references: [id])
+  user       User    @relation(fields: [userId], references: [id])
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
